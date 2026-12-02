@@ -15,14 +15,18 @@ fn solve(input: Input) -> Solution, u8[] {
 }
 
 fn part1(text: u8[:]) -> Solution {
+    let positions = [-1 as i64; 'y' - 'b' + 1];
+    for c, i in sequence {
+        positions[c - 'b'] = i;
+    }
+
     var total:       Solution = 0;
     var current_pos: i64      = 0; // 'r'
-    for c in text {
-        guard 'a' <= c && c <= 'z' else { break };
-        let next_pos = position(sequence, c);
+    for c in text[..text.len - 1] { // assume terminated by exactly one newline character
+        let next_pos = positions[c - 'b'];
         guard next_pos >= 0 else { return 0, str("Unknown character: ", [c]) from solve; }
-        var dist = (next_pos - current_pos) % sequence.len;
-        if dist == 0 { dist = sequence.len; }
+        var dist = (next_pos - current_pos);
+        if dist <= 0 { dist += sequence.len; }
         total += dist as Solution;
         current_pos = next_pos;
     }
@@ -30,15 +34,19 @@ fn part1(text: u8[:]) -> Solution {
 }
 
 fn part2(text: u8[:]) -> Solution {
+    let positions = [-1 as i64; 'y' - 'b' + 1];
+    for c, i in sequence {
+        positions[c - 'b'] = i;
+    }
+
     let counts: Solution[sequence.len] = [0; sequence.len];
-    for c in text {
-        guard 'a' <= c && c <= 'z' else { break };
-        let i = position(sequence, c);
+    for c in text[..text.len - 1] {
+        let i = positions[c - 'b'];
         guard i >= 0 else { return 0, str("Unknown character: ", [c]) from solve; }
         counts[i] += 1;
     }
     var total: Solution = counts[0] * 6;
-    let traversal_order = [5, 4, 3, 2, 1]; // v-b-g-y-o
+    let traversal_order = [5, 4, 3, 2, 1];
     var dist_to_next_color: Solution = 5;
     for next_pos in traversal_order {
         if counts[next_pos] > 0 {
