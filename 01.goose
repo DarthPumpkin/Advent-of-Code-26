@@ -23,27 +23,42 @@ fn solve(input: Input) -> Solution, u8[] {
         }
     }
 
-    let argsort: ID[n_ids] = [0; n_ids];
-    for i in n_ids as Count {
-        argsort[i] = i;
-    }
-    sort(argsort) {
-        i, j => counts[i] < counts[j]
+    let extrema: ID[3] = match input.part {
+        One => extreme_3(counts) { a, b => a > b },
+        Two => extreme_3(counts) {
+            // smaller wins, but ignore zeros
+            a, b => a != 0 && (b == 0 || a < b)
+        },
     };
-    let ijk = match input.part {
-        One => [n_ids - 1, n_ids - 2, n_ids - 3],
-        Two => {
-            var start = 0;
-            while counts[argsort[start]] == 0 {
-                start += 1;
-            }
-            [ start, start + 1, start + 2 ]
-        }
-    };
-    let a: Solution = argsort[ijk[0]];
-    let b: Solution = argsort[ijk[1]];
-    let c: Solution = argsort[ijk[2]];
+    let a, b, c: Solution = extrema[0], extrema[1], extrema[2];
     return a * b * c, ""
+}
+
+// Find the indices of the largest or smallest 3 values in an array.
+// `Cmp` is the comparator, e.g., `{ a, b => a > b}` gives the top-3 values.
+fn extreme_3<Cmp: fn(Count, Count) -> bool>(counts: Count[n_ids]&) -> ID[3] {
+    // extrema[0] is most extreme, extrema[1] is second-most extreme, etc.
+    // When there are less than three slots filled,
+    // the prefix extrema[..slots_filled] is the valid part.
+    var extrema: ID[3] = [0; 3];
+    var slots_filled: u8 = 0;
+    for c, id: ID in counts {
+        var insertion_index = slots_filled;
+        for _: u8 in slots_filled {
+            if !Cmp(c, counts[extrema[insertion_index - 1]]) { break; }
+            if insertion_index < 3 {
+                extrema[insertion_index] = extrema[insertion_index - 1];
+            }
+            insertion_index -= 1;
+        }
+        if insertion_index < 3 {
+            extrema[insertion_index] = id;
+            if slots_filled < 3 {
+                slots_filled += 1;
+            }
+        }
+    }
+    return extrema;
 }
 
 fn main() {
