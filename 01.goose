@@ -10,14 +10,22 @@ struct Input { part: Part, text: u8[:] }
 enum Part { One, Two }
 
 fn solve(input: Input) -> Solution, u8[] {
-    let ids: ID[>..] = parse(input.text);
     let counts: Count[n_ids] = [0; n_ids];
+    var current_id: ID = 0;
+    for c in input.text {
+        if c == '\n' {
+            counts[current_id] += 1;
+            current_id = 0;
+        } else if '0' <= c && c <= '9' {
+            current_id = 10 * current_id + c - '0';
+        } else {
+            // skip other special characters
+        }
+    }
+
     let argsort: ID[n_ids] = [0; n_ids];
     for i in n_ids as Count {
         argsort[i] = i;
-    }
-    for n in ids {
-        counts[n] += 1;
     }
     sort(argsort) {
         i, j => counts[i] < counts[j]
@@ -36,22 +44,6 @@ fn solve(input: Input) -> Solution, u8[] {
     let b = argsort[ijk[1]] as Solution;
     let c = argsort[ijk[2]] as Solution;
     return a * b * c, ""
-}
-
-fn parse(input: u8[:]) -> ID[>..] {
-    let out: ID[>..] = [];
-    var id: ID = 0;
-    for c in input {
-        if c == '\n' {
-            out.push(id);
-            id = 0;
-        } else if '0' <= c && c <= '9' {
-            id = 10 * id + c - '0';
-        } else {
-            // skip other special characters
-        }
-    }
-    out
 }
 
 fn main() {
