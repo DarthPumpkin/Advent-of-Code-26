@@ -16,7 +16,7 @@ fn solve(input: Input) -> Solution, u8[] {
 
 fn part1(text: u8[:]) -> Solution {
     var total:       Solution = 0;
-    var current_pos: i64      = 0;
+    var current_pos: i64      = 0; // 'r'
     for c in text {
         guard 'a' <= c && c <= 'z' else { break };
         let next_pos = position(sequence, c);
@@ -30,7 +30,26 @@ fn part1(text: u8[:]) -> Solution {
 }
 
 fn part2(text: u8[:]) -> Solution {
-    return 0, "Not implemented" from solve;
+    let counts: Solution[sequence.len] = [0; sequence.len];
+    for c in text {
+        guard 'a' <= c && c <= 'z' else { break };
+        let i = position(sequence, c);
+        guard i >= 0 else { return 0, str("Unknown character: ", [c]) from solve; }
+        counts[i] += 1;
+    }
+    var total: Solution = counts[0] * 6;
+    let traversal_order = [5, 4, 3, 2, 1]; // v-b-g-y-o
+    var dist_to_next_color: Solution = 5;
+    for next_pos in traversal_order {
+        if counts[next_pos] > 0 {
+            total += dist_to_next_color;
+            total += 6 * (counts[next_pos] - 1);
+            dist_to_next_color = 5;
+        } else {
+            dist_to_next_color -= 1;
+        }
+    }
+    return total, "" from solve;
 }
 
 fn main() {
