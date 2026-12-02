@@ -1,6 +1,5 @@
 import os;
 
-let max_digits = 3;
 let max_id = 999;
 let n_ids = max_id + 1;
 
@@ -41,19 +40,13 @@ fn solve(input: Input) -> Solution, u8[] {
 
 fn parse(input: u8[:]) -> ID[>..] {
     let out: ID[>..] = [];
-    let buf: u8[..max_digits] = [];
-    var i = 0;
+    var id: ID = 0;
     for c in input {
         if c == '\n' {
-            let num, success = parse_uint(buf);
-            guard success else {
-                return 0, str("L", i+1, ": Cannot interpret '", buf, "as uint") from solve;
-            };
-            out.push(num as ID);
-            buf.clear();
-            i += 1;
+            out.push(id);
+            id = 0;
         } else if '0' <= c && c <= '9' {
-            buf.push(c);
+            id = 10 * id + c - '0';
         } else {
             // skip other special characters
         }
