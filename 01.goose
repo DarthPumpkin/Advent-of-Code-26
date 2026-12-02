@@ -40,9 +40,9 @@ fn solve(input: Input) -> Solution, u8[] {
             [ start, start + 1, start + 2 ]
         }
     };
-    let a = argsort[ijk[0]] as Solution;
-    let b = argsort[ijk[1]] as Solution;
-    let c = argsort[ijk[2]] as Solution;
+    let a: Solution = argsort[ijk[0]];
+    let b: Solution = argsort[ijk[1]];
+    let c: Solution = argsort[ijk[2]];
     return a * b * c, ""
 }
 
@@ -56,15 +56,15 @@ fn main() {
         write_stderr(str("Unrecognized argument: ", part_str, "\n"));
         return;
     }
-    var input: u8[>..] = [];
-    guard read_file(input_file, input) else {
+    var input_text: u8[>..] = [];
+    guard read_file(input_file, input_text) else {
         write_stderr(str("Failed to read ", input_file, "\n"));
         return;
     }
-    let input_ = Input {
-        text: input, part: part
+    let input = Input {
+        text: input_text, part: part
     };
-    let sol, err = solve(input_);
+    let sol, err = solve(input);
     guard err == "" else {
         write_stderr(str("Solve failed: ", err, "\n"));
         return;
