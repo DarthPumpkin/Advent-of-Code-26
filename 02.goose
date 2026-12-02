@@ -7,21 +7,30 @@ enum Part { One, Two }
 let sequence = "roygbv";
 
 fn solve(input: Input) -> Solution, u8[] {
-    guard input.part == Part.One else {
-        return 0, "Part two not implemented";
-    }
+    let solution = match input.part {
+        One => part1(input.text),
+        Two => part2(input.text),
+    };
+    return solution, "";
+}
+
+fn part1(text: u8[:]) -> Solution {
     var total:       Solution = 0;
     var current_pos: i64      = 0;
-    for c in input.text {
+    for c in text {
         guard 'a' <= c && c <= 'z' else { break };
         let next_pos = position(sequence, c);
-        guard next_pos >= 0 else { return 0, str("Unknown character: ", [c]); }
+        guard next_pos >= 0 else { return 0, str("Unknown character: ", [c]) from solve; }
         var dist = (next_pos - current_pos) % sequence.len;
         if dist == 0 { dist = sequence.len; }
         total += dist as Solution;
         current_pos = next_pos;
     }
-    return total, ""
+    total
+}
+
+fn part2(text: u8[:]) -> Solution {
+    return 0, "Not implemented" from solve;
 }
 
 fn main() {
