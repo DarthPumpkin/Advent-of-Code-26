@@ -1,5 +1,7 @@
 import os;
 
+namespace day02;
+
 type Solution = u32;
 struct Input { part: Part, text: u8[:] }
 enum Part { One, Two }
@@ -60,12 +62,12 @@ fn part2(text: u8[:]) -> Solution {
     return total, "" from solve;
 }
 
-fn main() {
+fn ::main() {
     var part_str: u8[>..] = [];
     arg(2, part_str);
     var input_file: u8[>..] = [];
     arg(3, input_file);
-    let part, ok = parse_part(part_str);
+    let part, ok = day02::parse_part(part_str);
     guard ok else {
         write_stderr(str("Unrecognized argument: ", part_str, "\n"));
         return;
@@ -75,10 +77,10 @@ fn main() {
         write_stderr(str("Failed to read ", input_file, "\n"));
         return;
     }
-    let input = Input {
+    let input = day02::Input {
         text: input_text, part: part,
     };
-    let sol, err = solve(input);
+    let sol, err = day02::solve(input);
     guard err == "" else {
         write_stderr(str("Solve failed: ", err, "\n"));
         return;

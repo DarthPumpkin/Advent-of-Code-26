@@ -1,5 +1,7 @@
 import os;
 
+namespace day01;
+
 let max_id = 999;
 let n_ids = max_id + 1;
 
@@ -40,8 +42,8 @@ fn extreme_3<Cmp: fn(Count, Count) -> bool>(counts: Count[n_ids]&) -> ID[3] {
     // extrema[0] is most extreme, extrema[1] is second-most extreme, etc.
     // When there are less than three slots filled,
     // the prefix extrema[..slots_filled] is the valid part.
-    var extrema: ID[3] = [0; 3];
-    var slots_filled: u8 = 0;
+    var extrema:      ID[3] = [0; 3];
+    var slots_filled: u8    = 0;
     for c, id: ID in counts {
         var insertion_index = slots_filled;
         for _: u8 in slots_filled {
@@ -61,12 +63,12 @@ fn extreme_3<Cmp: fn(Count, Count) -> bool>(counts: Count[n_ids]&) -> ID[3] {
     return extrema;
 }
 
-fn main() {
+fn ::main() {
     var part_str: u8[>..] = [];
     arg(2, part_str);
     var input_file: u8[>..] = [];
     arg(3, input_file);
-    let part, ok = parse_part(part_str);
+    let part, ok = day01::parse_part(part_str);
     guard ok else {
         write_stderr(str("Unrecognized argument: ", part_str, "\n"));
         return;
@@ -76,10 +78,10 @@ fn main() {
         write_stderr(str("Failed to read ", input_file, "\n"));
         return;
     }
-    let input = Input {
-        text: input_text, part: part
+    let input = day01::Input {
+        text: input_text, part: part,
     };
-    let sol, err = solve(input);
+    let sol, err = day01::solve(input);
     guard err == "" else {
         write_stderr(str("Solve failed: ", err, "\n"));
         return;
