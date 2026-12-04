@@ -8,14 +8,12 @@
 // Or as a benchmark:
 //  ./build_bench.sh && ./bench 03 both
 //
-import dictionary;
 import os;
 import std;
 
 namespace day03;
 
 let TREE = '#';
-let GROUND = '.';
 
 type Solution = u32;
 struct Position { i: i32, j: i32 }
@@ -70,30 +68,30 @@ fn solve(input: Input) -> Solution, u8[] {
             // appears first in the text buffer; the second node is the one that is down-or-equal
             // and strictly to the right of the first node; the remaining nodes follow in clockwise
             // order.
+            // Note that this canonicalization means that:
+            // - i1 is the lowest row
+            // - j2 is the highest column
+            // - i3 is the highest row
+            // - j4 is the lowest column
+            // i1 and j2 are within bounds by construction, so only two bounds checks
+            // (i3 < height and j4 >= 0) are necessary.
             for p1, i1 in trees {
                 for i2 in (i1 + 1)..trees.len {
                     let p2 = trees[i2];
-                    guard p2.j > p1.j else { continue; }
-                    // Clockwise rotations of (p2 - p1)
                     let di = p2.i - p1.i;
+                    let j4 = p1.j - di;
+                    // j4 must be >= 0, and can only shrink from here on due to traveral order,
+                    // so we can break early here if violated.
+                    guard j4 >= 0 else { break; };
+                    // j2 must be > j1 for canonicalization
+                    guard p2.j > p1.j else { continue; }
                     let dj = p2.j - p1.j;
-                    let p3 = Position {
-                        i: p2.i + dj,
-                        j: p2.j - di,
-                    };
-                    let p4 = Position {
-                        i: p3.i - di,
-                        j: p3.j - dj,
-                    };
-                    let min_i = min(p3.i, p4.i);
-                    let max_i = max(p3.i, p4.i);
-                    let min_j = min(p3.j, p4.j);
-                    let max_j = max(p3.j, p4.j);
-                    let in_bounds = min_i >= 0 && min_j >= 0
-                        && max_i < height && max_j < width;
-                    guard in_bounds else { continue; }
-                    let offset3 = p3.i * (width + 1) + p3.j;
-                    let offset4 = p4.i * (width + 1) + p4.j;
+                    let i3 = p2.i + dj;
+                    guard i3 < height else { continue; }
+                    let j3 = p2.j - di;
+                    let i4 = i3 - di;
+                    let offset3 = i3 * (width + 1) + j3;
+                    let offset4 = i4 * (width + 1) + j4;
                     if text[offset3] == TREE && text[offset4] == TREE {
                         total += 1;
                     }
@@ -104,6 +102,10 @@ fn solve(input: Input) -> Solution, u8[] {
 
     return total, ""
 }
+
+//
+// BOILERPLATE BELOW
+//
 
 struct Input { part: Part, text: u8[:] }
 enum Part { One, Two }
