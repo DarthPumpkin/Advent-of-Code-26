@@ -2,6 +2,7 @@ import math;
 import os;
 import day01;
 import day02;
+import day03;
 
 namespace bench;
 
@@ -27,7 +28,11 @@ fn ::main() {
         print(err);
         return;
     }
-    bench::run(cmd);
+    let err = bench::run(cmd);
+    guard err == "" else {
+        print(err);
+        return;
+    }
 }
 
 fn run(cmd: Command) -> u8[] {
@@ -47,7 +52,8 @@ fn run(cmd: Command) -> u8[] {
 }
 
 fn run_part(day: u8, part: Part, warmup: u64, reps: u64) -> Statistics, u8[] {
-    let text = read(day, part);
+    let text, ok = read(day);
+    guard ok else { return default<Statistics>(), text };
     var sink: u32 = 0;
     for _ in warmup {
         let sol, err = solve_part(day, part, text);
@@ -89,7 +95,17 @@ fn solve_part(day: u8, part: Part, text: u8[:]) -> u32, u8[] {
             });
             return sol, err
         },
-        3..12 => {
+        3 => {
+            let sol, err = day03::solve(day03::Input {
+                part: match part {
+                    One => day03::Part.One,
+                    Two => day03::Part.Two,
+                },
+                text: text,
+            });
+            return sol, err
+        },
+        4..12 => {
             return 0, "Not implemented yet"
         },
         _ => {
@@ -122,19 +138,22 @@ fn print_statistics(stats: Statistics) {
     let mean_str = human_friendly_time(stats.mean_ns);
     let stddev_str = human_friendly_time(stats.stddev_ns);
     let stderr_str = human_friendly_time(stats.stderr_ns);
+    print(stats);
     print("Mean: ", mean_str, ", Stddev: ", stddev_str, ", Stderr: ", stderr_str);
 }
 
 fn human_friendly_time(ns: i64) -> u8[] {
-    if ns >= 1e9 {
-        let ms = ns / 1e6 % 1000;
-        let s = ns / 1e9;
+    let million = 1000 * 1000;
+    let billion = 1000 * 1000 * 1000;
+    if ns >= billion {
+        let ms = ns / million % 1000;
+        let s = ns / billion;
         return str(s, ".", ms, " s");
-    } else if ns >= 1e6 {
+    } else if ns >= million {
         let us = ns / 1000 % 1000;
-        let ms = ns / 1e6;
-        return str(ms, ".", ms, " ms");
-    } else if ns >= 1e3 {
+        let ms = ns / million;
+        return str(ms, ".", us, " ms");
+    } else if ns >= 1000 {
         let us = ns / 1000;
         let us_str = str(us);
         let ns_extra = ns % 1000;
@@ -147,7 +166,7 @@ fn human_friendly_time(ns: i64) -> u8[] {
     }
 }
 
-fn read(day: u8, part: Part) -> u8[], bool {
+fn read(day: u8) -> u8[], bool {
     let input_path = resolve_input_path(day);
     var text: u8[>..] = [];
     let ok = read_file(input_path, text);
@@ -168,12 +187,12 @@ fn resolve_input_path(day: u8) -> u8[] {
 
 fn parse_cli() -> Command, u8[] {
     return Command {
-        day:    2,
+        day:    3,
         parts:  bench::Parts.Both,
-        reps:   100000,
-        warmup: 100000,
+        reps:   10,
+        warmup: 10,
     }, ""
 }
 
 // No-op external consumer to ensure input isn't optimized away.
-extern fn black_box(x: u64) = "black_box";
+extern fn black_box(x: u64) = "bench_black_box";
