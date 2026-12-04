@@ -44,27 +44,36 @@ fn solve(input: Input) -> Solution, u8[] {
                 for j in (i + 1)..trees.len {
                     let top_right = trees[j];
                     guard top_left.i == top_right.i else { break; };
-                    let side = top_right.j - top_left.j;
-                    for k in (j + 1)..trees.len {
-                        let bottom_left = trees[k];
-                        if bottom_left.i < top_left.i + side { continue; }
-                        if bottom_left.i > top_left.i + side { break; }
-                        if bottom_left.j != top_left.j { continue; }
-                        for l in (k + 1)..trees.len {
-                            let bottom_right = trees[l];
-                            guard bottom_left.i == bottom_right.i else { break; }
-                            guard top_right.j == bottom_right.j else { continue; }
-                            total += 1;
-                        }
+                    let side_len = top_right.j - top_left.j;
+                    let bottom_i = top_right.i + side_len;
+                    guard bottom_i < height else { break; }
+                    let left_j = top_left.j;
+                    let right_j = top_right.j;
+                    let bottom_left = Position {
+                        i: bottom_i,
+                        j: left_j,
+                    };
+                    let bottom_right = Position {
+                        i: bottom_i,
+                        j: right_j,
+                    };
+                    let offset3 = bottom_i * (width + 1) + left_j;
+                    let offset4 = bottom_i * (width + 1) + right_j;
+                    if text[offset3] == TREE && text[offset4] == TREE {
+                        total += 1;
                     }
                 }
             }
         },
         Two => {
-            let seen = dictionary<Position[4], bool> {}; // avoid duplicates
+            // Dedup is handled by canonicalizing node order: the first node is the one that
+            // appears first in the text buffer; the second node is the one that is down-or-equal
+            // and strictly to the right of the first node; the remaining nodes follow in clockwise
+            // order.
             for p1, i1 in trees {
                 for i2 in (i1 + 1)..trees.len {
                     let p2 = trees[i2];
+                    guard p2.j > p1.j else { continue; }
                     // Clockwise rotations of (p2 - p1)
                     let di = p2.i - p1.i;
                     let dj = p2.j - p1.j;
@@ -80,15 +89,9 @@ fn solve(input: Input) -> Solution, u8[] {
                     let max_i = max(p3.i, p4.i);
                     let min_j = min(p3.j, p4.j);
                     let max_j = max(p3.j, p4.j);
-                    guard min_i >= 0 && min_j >= 0
-                        && max_i < width && max_j < width
-                    else { continue; }
-                    let square = [p1, p2, p3, p4];
-                    sort(square) { p, q =>
-                        if p.i != q.i { p.i < q.i } else { p.j < q.j }
-                    };
-                    let new = seen.insert(square, true);
-                    guard new else { continue; }
+                    let in_bounds = min_i >= 0 && min_j >= 0
+                        && max_i < height && max_j < width;
+                    guard in_bounds else { continue; }
                     let offset3 = p3.i * (width + 1) + p3.j;
                     let offset4 = p4.i * (width + 1) + p4.j;
                     if text[offset3] == TREE && text[offset4] == TREE {
@@ -100,18 +103,6 @@ fn solve(input: Input) -> Solution, u8[] {
     }
 
     return total, ""
-}
-
-fn ::hash(p: day03::Position) -> u64 {
-    hash_combine(::hash(p.i), ::hash(p.j))
-}
-
-fn ::hash(p4: day03::Position[:]) -> u64 {
-    var h = hash(p4[0]);
-    h = hash_combine(h, hash(p4[1]));
-    h = hash_combine(h, hash(p4[2]));
-    h = hash_combine(h, hash(p4[3]));
-    h
 }
 
 struct Input { part: Part, text: u8[:] }
