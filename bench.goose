@@ -1,5 +1,6 @@
 import math;
 import os;
+import std;
 import day01;
 import day02;
 import day03;
@@ -16,6 +17,8 @@ enum Part { One, Two }
 enum Parts {
     One, Two, Both,
 }
+let default_reps:   u64 = 100;
+let default_warmup: u64 = 100;
 struct Statistics {
     mean_ns:   i64,
     stddev_ns: i64,
@@ -105,7 +108,7 @@ fn solve_part(day: u8, part: Part, text: u8[:]) -> u32, u8[] {
             });
             return sol, err
         },
-        4..12 => {
+        4..13 => {
             return 0, "Not implemented yet"
         },
         _ => {
@@ -138,31 +141,61 @@ fn print_statistics(stats: Statistics) {
     let mean_str = human_friendly_time(stats.mean_ns);
     let stddev_str = human_friendly_time(stats.stddev_ns);
     let stderr_str = human_friendly_time(stats.stderr_ns);
-    print(stats);
     print("Mean: ", mean_str, ", Stddev: ", stddev_str, ", Stderr: ", stderr_str);
 }
 
-fn human_friendly_time(ns: i64) -> u8[] {
-    let million = 1000 * 1000;
-    let billion = 1000 * 1000 * 1000;
-    if ns >= billion {
-        let ms = ns / million % 1000;
-        let s = ns / billion;
-        return str(s, ".", ms, " s");
-    } else if ns >= million {
-        let us = ns / 1000 % 1000;
-        let ms = ns / million;
-        return str(ms, ".", us, " ms");
-    } else if ns >= 1000 {
-        let us = ns / 1000;
-        let us_str = str(us);
-        let ns_extra = ns % 1000;
-        let extra_digits = 3 - us_str.len;
-        let ns_str = str(ns_extra);
-        let ns_str = ns_str[..extra_digits];
-        return str(us, ".", ns_str, " μs");
+fn pow10(n: i64) -> i64 {
+    var p = 1;
+    for _ in n { p *= 10; }
+    return p;
+}
+
+fn digit_count(n: i64) -> i64 {
+    var digits = 1;
+    var rest = n;
+    while rest >= 10 {
+        rest /= 10;
+        digits += 1;
+    }
+    return digits;
+}
+
+fn zero_pad(v: i64, width: i64) -> u8[] {
+    let text = str(v);
+    var zeros: u8[>..] = [];
+    for _ in (width - text.len) { zeros.push('0'); }
+    return str(zeros, text);
+}
+
+fn human_friendly_time(ns: i64, k: i64 = 4) -> u8[] {
+    if ns < pow10(k - 1) { return str(ns, " ns"); }
+
+    let digits = digit_count(ns);
+    var exponent = digits - k;
+    let scale = pow10(exponent);
+    var significant = ns / scale;
+    if (ns % scale) * 2 >= scale { significant += 1; }
+    if significant >= pow10(k) {
+        significant /= 10;
+        exponent += 1;
+    }
+
+    let magnitude = exponent + k - 1;
+    var unit_index = magnitude / 3;
+    if unit_index > 3 { unit_index = 3; }
+    let shift = exponent - 3 * unit_index;
+    let unit = if unit_index == 0 { "ns" } else if unit_index == 1 { "μs" } else if unit_index == 2 { "ms" } else { "s" };
+
+    if shift >= 0 {
+        var zeros: u8[>..] = [];
+        for _ in shift { zeros.push('0'); }
+        return str(significant, zeros, " ", unit);
     } else {
-        return str(ns, " ns");
+        let fractional_digits = -shift;
+        let divisor = pow10(fractional_digits);
+        let whole = significant / divisor;
+        let fraction = significant % divisor;
+        return str(whole, ".", zero_pad(fraction, fractional_digits), " ", unit);
     }
 }
 
@@ -186,12 +219,112 @@ fn resolve_input_path(day: u8) -> u8[] {
 }
 
 fn parse_cli() -> Command, u8[] {
+    let argc = arg_count();
+    guard argc >= 3 else {
+        return default<Command>(), usage();
+    }
+
+    var day_text: u8[>..] = [];
+    arg(1, day_text);
+    let day, day_ok = parse_uint(day_text);
+    guard day_ok && 1 <= day && day <= 12 else {
+        return default<Command>(), str("Invalid day: ", day_text, "\n", usage());
+    }
+
+    var parts_text: u8[>..] = [];
+    arg(2, parts_text);
+    let parts, parts_ok = parse_parts(parts_text);
+    guard parts_ok else {
+        return default<Command>(), str("Invalid parts: ", parts_text, "\n", usage());
+    }
+
+    var reps:   u64 = default_reps;
+    var warmup: u64 = default_warmup;
+    var i:      i64 = 3;
+    while i < argc {
+        var text: u8[>..] = [];
+        arg(i, text);
+        if text == "--reps" || starts_with(text, "--reps=") {
+            var value_text: u8[>..] = [];
+            if text == "--reps" {
+                guard i + 1 < argc else {
+                    return default<Command>(), str("Missing value for ", text, "\n", usage());
+                };
+                arg(i + 1, value_text);
+                i += 2;
+            } else {
+                value_text.append(text[7..]);
+                i += 1;
+            }
+            let value, err = parse_reps(value_text);
+            guard err == "" else { return default<Command>(), str(err, "\n", usage()); }
+            reps = value;
+        } else if text == "--warmup" || starts_with(text, "--warmup=") {
+            var value_text: u8[>..] = [];
+            if text == "--warmup" {
+                guard i + 1 < argc else {
+                    return default<Command>(), str("Missing value for ", text, "\n", usage());
+                };
+                arg(i + 1, value_text);
+                i += 2;
+            } else {
+                value_text.append(text[9..]);
+                i += 1;
+            }
+            let value, err = parse_warmup(value_text);
+            guard err == "" else { return default<Command>(), str(err, "\n", usage()); }
+            warmup = value;
+        } else if starts_with(text, "--") {
+            return default<Command>(), str("Unknown option: ", text, "\n", usage());
+        } else {
+            return default<Command>(), str("Unexpected argument: ", text, "\n", usage());
+        }
+    }
+
     return Command {
-        day:    3,
-        parts:  bench::Parts.Both,
-        reps:   10,
-        warmup: 10,
-    }, ""
+        day:    day as u8,
+        parts:  parts,
+        reps:   reps,
+        warmup: warmup,
+    }, "";
+}
+
+fn parse_reps(text: u8[:]) -> u64, u8[] {
+    let value, ok = parse_uint(text);
+    guard ok && value > 0 else {
+        return 0, str("Invalid reps: ", text);
+    }
+    return value, "";
+}
+
+fn parse_warmup(text: u8[:]) -> u64, u8[] {
+    let value, ok = parse_uint(text);
+    guard ok else {
+        return 0, str("Invalid warmup: ", text);
+    }
+    return value, "";
+}
+
+fn parse_parts(text: u8[:]) -> Parts, bool {
+    if text == "one" {
+        return Parts.One, true;
+    } else if text == "two" {
+        return Parts.Two, true;
+    } else if text == "both" {
+        return Parts.Both, true;
+    } else {
+        return Parts.Both, false;
+    }
+}
+
+fn usage() -> u8[] {
+    return str(
+        "Usage: bench <day> <parts> [--reps N] [--warmup N]\n",
+        "  day     1-12\n",
+        "  parts   one, two, or both\n",
+        "  reps    timed runs (default ", str(default_reps), ")\n",
+        "  warmup  warmup runs (default ", str(default_warmup), ")",
+    );
 }
 
 // No-op external consumer to ensure input isn't optimized away.
