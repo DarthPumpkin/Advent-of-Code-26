@@ -18,10 +18,12 @@ let TREE = '#';
 type Solution = u32;
 struct Position { i: i32, j: i32 }
 
-fn solve(input: Input) -> Solution, u8[] {
+fn solve(input: Input) -> Solution, Error.. {
     let text = input.text;
     let width = position(text, '\n') as i32;
-    guard width > 0 else { return default<Solution>(), "No newline character found." from solve; }
+    guard width > 0 else {
+        return default<Solution>(), Error.Err { "No newline character found." } from solve;
+    }
     let height = text.len as i32 / (width + 1);
     let trees: Position[>..] = [];
     for i: i32 in height {
@@ -47,14 +49,6 @@ fn solve(input: Input) -> Solution, u8[] {
                     guard bottom_i < height else { break; }
                     let left_j = top_left.j;
                     let right_j = top_right.j;
-                    let bottom_left = Position {
-                        i: bottom_i,
-                        j: left_j,
-                    };
-                    let bottom_right = Position {
-                        i: bottom_i,
-                        j: right_j,
-                    };
                     let offset3 = bottom_i * (width + 1) + left_j;
                     let offset4 = bottom_i * (width + 1) + right_j;
                     if text[offset3] == TREE && text[offset4] == TREE {
@@ -80,7 +74,7 @@ fn solve(input: Input) -> Solution, u8[] {
                     let p2 = trees[i2];
                     let di = p2.i - p1.i;
                     let j4 = p1.j - di;
-                    // j4 must be >= 0, and can only shrink from here on due to traveral order,
+                    // j4 must be >= 0, and can only shrink from here on due to traversal order,
                     // so we can break early here if violated.
                     guard j4 >= 0 else { break; };
                     // j2 must be > j1 for canonicalization
@@ -100,7 +94,7 @@ fn solve(input: Input) -> Solution, u8[] {
         },
     }
 
-    return total, ""
+    return total, Error.Ok
 }
 
 //
@@ -109,31 +103,51 @@ fn solve(input: Input) -> Solution, u8[] {
 
 struct Input { part: Part, text: u8[:] }
 enum Part { One, Two }
+enum Error {
+    Ok,
+    Err { msg: u8[] },
+}
 
 fn ::main() {
+    let err = day03::run_cli();
+    match err {
+        Ok => {},
+        Err &e => {
+            write_stderr(e.msg);
+            write_stderr("\n");
+            exit(1);
+        },
+    }
+}
+
+fn run_cli() -> Error.. {
     var part_str: u8[>..] = [];
     arg(1, part_str);
     var input_file: u8[>..] = [];
     arg(2, input_file);
     let part, ok = day03::_parse_part(part_str);
     guard ok else {
-        write_stderr(str("Unrecognized argument: ", part_str, "\n"));
-        return;
+        return Error.Err { msg: str("Unrecognized argument: ", part_str) };
     }
     var input_text: u8[>..] = [];
     guard read_file(input_file, input_text) else {
-        write_stderr(str("Failed to read ", input_file, "\n"));
-        return;
+        let msg = str("Failed to read ", input_file);
+        return Error.Err { msg };
     }
     let input = day03::Input {
         text: input_text, part: part,
     };
     let sol, err = day03::solve(input);
-    guard err == "" else {
-        write_stderr(str("Solve failed: ", err, "\n"));
-        return;
+    match err {
+        Ok => {
+            print(sol);
+            return Error.Ok;
+        },
+        Err &e => {
+            let msg = str("Solve failed: ", e.msg);
+            return Error.Err { msg };
+        },
     }
-    print(sol);
 }
 
 fn _parse_part(part_str: u8[:]) -> Part, bool {

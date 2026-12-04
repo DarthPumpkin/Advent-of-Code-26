@@ -106,6 +106,10 @@ fn solve_part(day: u8, part: Part, text: u8[:]) -> u32, u8[] {
                 },
                 text: text,
             });
+            let err = match err {
+                Ok => "",
+                Err &err => err.msg,
+            };
             return sol, err
         },
         4..13 => {
