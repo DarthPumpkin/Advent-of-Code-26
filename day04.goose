@@ -13,6 +13,9 @@ import std;
 
 namespace day04;
 
+// Tunable parameter for perforamnce optimization
+let PREFILTER_WINDOW = 64;
+
 type Solution = u32;
 struct Position { i: i32, j: i32 }
 
@@ -43,6 +46,11 @@ fn solve(input: Input) -> Solution, Error.. {
 
 fn solve_line(line: u8[:]) -> Solution {
     for pattern_len in 1..line.len {
+        // Optimization: Reject long patterns early to avoid copying
+        if pattern_len >= PREFILTER_WINDOW && line.len >= pattern_len + PREFILTER_WINDOW {
+            let passes = prefilter(line, pattern_len);
+            if !passes { continue; }
+        }
         let pattern: u8[..] = line[..pattern_len];
         var start = pattern_len;
         var success = true;
@@ -65,6 +73,21 @@ fn solve_line(line: u8[:]) -> Solution {
         }
     }
     line.len as Solution
+}
+
+fn prefilter(line: u8[:], period: i64) -> bool {
+    let slice1, slice2 = line[..PREFILTER_WINDOW], line[period..][..PREFILTER_WINDOW];
+    for i in PREFILTER_WINDOW {
+        let l1, l2 = slice1[i], slice2[i];
+        if l1 == '?' || l2 == '?' {
+            // ok
+        } else if l1 == l2 {
+            // ok
+        } else {
+            return false;
+        }
+    }
+    true
 }
 
 //
