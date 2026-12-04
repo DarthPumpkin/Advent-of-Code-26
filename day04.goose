@@ -44,41 +44,47 @@ fn solve(input: Input) -> Solution, Error.. {
     return total, Error.Ok
 }
 
-fn solve_line(line: u8[:]) -> Solution {
+inline fn solve_line(line: u8[:]) -> Solution {
     for pattern_len in 1..line.len {
         // Optimization: Reject long patterns early to avoid copying
         if pattern_len >= PREFILTER_WINDOW && line.len >= pattern_len + PREFILTER_WINDOW {
             let passes = prefilter(line, pattern_len);
             if !passes { continue; }
         }
-        let pattern: u8[..] = line[..pattern_len];
-        var start = pattern_len;
-        var success = true;
-        while success && start < line.len {
-            let end = start + min(pattern_len, line.len - start);
-            for l, i in line[start..end] {
-                if pattern[i] == '?' || l == '?' {
-                    pattern[i] = max(pattern[i], l); // 'a' > '?'
-                } else if pattern[i] == l {
-                    // Ok.
-                } else {
-                    success = false;
-                    break;
-                }
-            }
-            start += pattern_len;
-        }
-        if success {
+        if matches_period(line, pattern_len) {
             return pattern_len as Solution;
         }
     }
     line.len as Solution
 }
 
-fn prefilter(line: u8[:], period: i64) -> bool {
-    let slice1, slice2 = line[..PREFILTER_WINDOW], line[period..][..PREFILTER_WINDOW];
-    for i in PREFILTER_WINDOW {
-        let l1, l2 = slice1[i], slice2[i];
+inline fn matches_period(line: u8[:], period: i64) -> bool {
+    let pattern: u8[..] = line[..period];
+    var start = period;
+    while start < line.len {
+        let end = min(start + period, line.len);
+        let line_chunk = line[start..end];
+        let pattern_chunk = pattern[..line_chunk.len];
+        for i in line_chunk.len {
+            let l = line_chunk[i];
+            let p = pattern_chunk[i];
+            if p == '?' || l == '?' {
+                pattern_chunk[i] = max(p, l); // 'a' > '?'
+            } else if p != l {
+                return false;
+            }
+        }
+        start += period;
+    }
+    return true;
+}
+
+inline fn prefilter(line: u8[:], period: i64) -> bool {
+    let slice1 = line[..PREFILTER_WINDOW];
+    let slice2 = line[period..][..PREFILTER_WINDOW];
+    for i in slice1.len {
+        let l1 = slice1[i];
+        let l2 = slice2[i];
         if l1 == '?' || l2 == '?' {
             // ok
         } else if l1 == l2 {
