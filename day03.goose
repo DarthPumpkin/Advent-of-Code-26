@@ -1,14 +1,24 @@
+// Advent of Code 2026, Day 3
+// Solution in Goose v2026.4
+//
+// Run standalone:
+//  goose run day03.goose -- one input.txt
+//  goose run day03.goose -- two input.txt
+//
+// Or as a benchmark:
+//  ./build_bench.sh && ./bench 03 both
+//
+import dictionary;
 import os;
+import std;
 
 namespace day03;
 
-type Solution = u32;
-struct Position { i: i32, j: i32 }
-struct Input { part: Part, text: u8[:] }
-enum Part { One, Two }
-
 let TREE = '#';
 let GROUND = '.';
+
+type Solution = u32;
+struct Position { i: i32, j: i32 }
 
 fn solve(input: Input) -> Solution, u8[] {
     let text = input.text;
@@ -51,7 +61,7 @@ fn solve(input: Input) -> Solution, u8[] {
             }
         },
         Two => {
-            let seen: Position[4][>..] = []; // avoid duplicates
+            let seen = dictionary<Position[4], bool> {}; // avoid duplicates
             for p1, i1 in trees {
                 for i2 in (i1 + 1)..trees.len {
                     let p2 = trees[i2];
@@ -77,13 +87,12 @@ fn solve(input: Input) -> Solution, u8[] {
                     sort(square) { p, q =>
                         if p.i != q.i { p.i < q.i } else { p.j < q.j }
                     };
-                    let any_seen = contains(seen, square);
-                    guard !any_seen else { continue; }
+                    let new = seen.insert(square, true);
+                    guard new else { continue; }
                     let offset3 = p3.i * (width + 1) + p3.j;
                     let offset4 = p4.i * (width + 1) + p4.j;
                     if text[offset3] == TREE && text[offset4] == TREE {
                         total += 1;
-                        seen.push(square);
                     }
                 }
             }
@@ -92,6 +101,21 @@ fn solve(input: Input) -> Solution, u8[] {
 
     return total, ""
 }
+
+fn ::hash(p: day03::Position) -> u64 {
+    hash_combine(::hash(p.i), ::hash(p.j))
+}
+
+fn ::hash(p4: day03::Position[:]) -> u64 {
+    var h = hash(p4[0]);
+    h = hash_combine(h, hash(p4[1]));
+    h = hash_combine(h, hash(p4[2]));
+    h = hash_combine(h, hash(p4[3]));
+    h
+}
+
+struct Input { part: Part, text: u8[:] }
+enum Part { One, Two }
 
 fn ::main() {
     var part_str: u8[>..] = [];
