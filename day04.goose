@@ -21,25 +21,16 @@ fn solve(input: Input) -> Solution, Error.. {
     var total: Solution = 0;
     match input.part {
         One => {
-            let line: u8[>..] = [];
-            for c in text {
-                if c == '\n' {
-                    guard line.len > 0 else {
-                        return 0, Error.Err { msg: "Empty line" };
-                    }
-                    let line_sol = solve_line(line);
-                    total += line_sol;
-                    line.clear();
-                } else {
-                    line.push(c);
-                }
-            }
+            each_split(text, '\n') { line =>
+                let line_sol = solve_line(line);
+                total += line_sol;
+            };
         },
         Two => {
             let line: u8[>..] = [];
             for c in text {
                 if c == '\n' {
-                    //skip
+                    // skip
                 } else {
                     line.push(c);
                 }
@@ -52,15 +43,14 @@ fn solve(input: Input) -> Solution, Error.. {
 
 fn solve_line(line: u8[:]) -> Solution {
     for pattern_len in 1..line.len {
-        let pattern: u8[>..] = [];
-        pattern.push_n('?', pattern_len);
-        var start = 0;
+        let pattern: u8[..] = line[..pattern_len];
+        var start = pattern_len;
         var success = true;
         while success && start < line.len {
             let end = start + min(pattern_len, line.len - start);
             for l, i in line[start..end] {
                 if pattern[i] == '?' || l == '?' {
-                    pattern[i] = max(pattern[i], l);
+                    pattern[i] = max(pattern[i], l); // 'a' > '?'
                 } else if pattern[i] == l {
                     // Ok.
                 } else {

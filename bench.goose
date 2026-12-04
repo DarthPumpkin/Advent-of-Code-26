@@ -4,6 +4,7 @@ import std;
 import day01;
 import day02;
 import day03;
+import day04;
 
 namespace bench;
 
@@ -112,7 +113,21 @@ fn solve_part(day: u8, part: Part, text: u8[:]) -> u32, u8[] {
             };
             return sol, err
         },
-        4..13 => {
+        4 => {
+            let sol, err = day04::solve(day04::Input {
+                part: match part {
+                    One => day04::Part.One,
+                    Two => day04::Part.Two,
+                },
+                text: text,
+            });
+            let err = match err {
+                Ok => "",
+                Err &err => err.msg,
+            };
+            return sol, err
+        },
+        5..13 => {
             return 0, "Not implemented yet"
         },
         _ => {
