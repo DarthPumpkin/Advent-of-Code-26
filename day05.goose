@@ -33,49 +33,73 @@ fn solve(input: Input) -> Solution, Error.. {
     }
     var total: Solution = 0;
     let seen = dictionary<Solution, bool> {};
-    for b1 in buttons {
-        for b2 in buttons {
-            for b3 in buttons {
-                var num: Solution = 0;
-                for b in [b1, b2, b3] {
-                    match b {
-                        Append a => {
-                            // if num == 0 {num = a.digit;}
-                            num = 10 * num + a.digit;
-                        },
-                        Multiply m => {
-                            num *= m.digit;
-                        },
-                        Divide d => {
-                            num /= d.digit;
-                        },
-                        Replace r => {
-                            let num_str = str(num);
-                            let c1 = str(r.digit)[0];
-                            let c2 = str(r.with)[0];
-                            for &c in num_str {
-                                if c == c1 { c = c2; }
-                            }
-                            num = parse_uint(num_str) as Solution;
-                        },
-                        Octal => {
-                            let num_str: u8[>..] = [];
-                            format_uint(num_str, num, 8, 0, ' ');
-                            num = parse_uint(num_str) as Solution;
-                        },
-                        Backspace => {
-                            num /= 10;
-                        },
+
+    match input.part {
+        One => {
+            for b1 in buttons {
+                for b2 in buttons {
+                    for b3 in buttons {
+                        var num: Solution = 0;
+                        for b in [b1, b2, b3] {
+                            press(b, num);
+                        }
+                        let new = seen.insert(num, true);
+                        if new {
+                            total += num;
+                        }
                     }
                 }
-                let new = seen.insert(num, true);
-                if new {
-                    total += num;
+            }
+        },
+        Two => {
+            var stack: Solution[>..<] = [0];
+            while stack.len > 0 {
+                let current = stack.pop();
+                for b in buttons {
+                    var next = current;
+                    press(b, next);
+                    guard next < 10000;
+                    let unseen = seen.insert(next, true);
+                    if unseen {
+                        total += next;
+                        stack.push(next);
+                    }
                 }
             }
-        }
+        },
     }
     return total, Error.Ok
+}
+
+fn press(b: Button, num: Solution&) {
+    match b {
+        Append a => {
+            num = 10 * num + a.digit;
+        },
+        Multiply m => {
+            num *= m.digit;
+        },
+        Divide d => {
+            num /= d.digit;
+        },
+        Replace r => {
+            let num_str = str(num);
+            let c1 = str(r.digit)[0];
+            let c2 = str(r.with)[0];
+            for &c in num_str {
+                if c == c1 { c = c2; }
+            }
+            num = parse_uint(num_str) as Solution;
+        },
+        Octal => {
+            let num_str: u8[>..] = [];
+            format_uint(num_str, num, 8, 0, ' ');
+            num = parse_uint(num_str) as Solution;
+        },
+        Backspace => {
+            num /= 10;
+        },
+    }
 }
 
 fn parse(button_str: u8[:]) -> Button {
