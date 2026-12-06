@@ -19,7 +19,7 @@ type Solution = u8[];
 type NodeId = u16;
 struct Position { x: i8, y: i8 }
 let UNKNOWN_POS = Position { -128, -128 };
-let MAX_NODES = 255 * 255;
+let MAX_NODES = 2048;
 struct State { node_id: NodeId, dist: i8 }
 struct State2 { node_id: NodeId, positions: Position[MAX_NODES] }
 
@@ -70,21 +70,21 @@ fn solve(input: Input) -> Solution, Error.. {
     }
     match input.part {
         One => {
+            let remove_list = [false; MAX_NODES];
             for i in side_len / 2 {
-                let remove_list: NodeId[>..] = [];
                 for e, node_id: NodeId in adjacency {
                     if node_id > max_id { break; }
                     if e.len < 4 {
-                        remove_list.push(node_id);
+                        remove_list[node_id] = true;
                     }
                 }
                 for &e, node_id: NodeId in adjacency {
                     if node_id > max_id { break; }
-                    if remove_list.contains(node_id) {
+                    if remove_list[node_id] {
                         e.clear();
                     } else {
                         for other, j in e {
-                            if remove_list.contains(other) { e.remove_at(j); }
+                            if remove_list[other] { e.remove_at(j); }
                         }
                     }
                 }
