@@ -6,7 +6,7 @@
 //  goose run day05.goose -- two input.txt
 //
 // Or as a benchmark:
-//  ./build_bench.sh && ./bench 04 both
+//  ./build_bench.sh && ./bench 05 both
 //
 import os;
 import std;
