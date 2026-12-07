@@ -18,18 +18,8 @@ namespace day06;
 type Solution = u8[];
 type NodeId = u16;
 struct Position { x: i8, y: i8 }
-let UNKNOWN_POS = Position { -128, -128 };
 let MAX_NODES = 2048;
 struct State { node_id: NodeId, dist: i8 }
-struct State2 { node_id: NodeId, positions: Position[MAX_NODES] }
-
-// Assume that it's a full square grid graph:
-// - corners have degree 2,
-// - outer edges have degree 3,
-// - inner nodes have degree 4.
-// The sides must have odd length so the center exists uniquely.
-// The solution is to recursively remove the nodes of degree 2 and 3 until only the
-// center node remains.
 
 fn hash(pos: Position) -> u64 {
     hash_combine(::hash(pos.x), ::hash(pos.y))
@@ -44,10 +34,6 @@ fn solve(input: Input) -> Solution, Error.. {
         let a = parse_uint(line[..hyphen_idx]) as NodeId;
         each_split(line[hyphen_idx + 1..], ',') { digits =>
             let b = parse_uint(digits) as NodeId;
-            guard !contains(adjacency[a], b) && !contains(adjacency[b], a) else {
-                return "", Error.Err {
-                    msg: str("Edge (", a, ", ", b, ") already exists") }
-            }
             adjacency[a].push(b);
             adjacency[b].push(a);
         }
@@ -65,47 +51,62 @@ fn solve(input: Input) -> Solution, Error.. {
     guard side_len * side_len == num_nodes else {
         return "", Error.Err { msg: str("Non-square graph: ", side_len, ", ", num_nodes) }
     }
+    let side_len = side_len as i8;
     guard side_len % 2 == 1 else {
         return "", Error.Err { msg: str("Even side length: ", side_len) };
     }
     match input.part {
+        // Assume that it's a full square grid graph:
+        // - corners have degree 2,
+        // - outer edges have degree 3,
+        // - inner nodes have degree 4.
+        // The sides must have odd length so the center exists uniquely.
+        // The solution is to recursively remove the nodes of degree 2 and 3 until only the
+        // center node remains.
         One => {
-            let remove_list = [false; MAX_NODES];
+            let removed = [false; MAX_NODES];
+            var cur_queue:  NodeId[>..] = [];
+            var next_queue: NodeId[>..] = [];
+            for e, node_id: NodeId in adjacency {
+                if node_id > max_id { break;    }
+                if e.len < 4 { cur_queue.push(node_id); }
+            }
             for i in side_len / 2 {
-                for e, node_id: NodeId in adjacency {
-                    if node_id > max_id { break; }
-                    if e.len < 4 {
-                        remove_list[node_id] = true;
-                    }
-                }
-                for &e, node_id: NodeId in adjacency {
-                    if node_id > max_id { break; }
-                    if remove_list[node_id] {
-                        e.clear();
-                    } else {
-                        for other, j in e {
-                            if remove_list[other] { e.remove_at(j); }
+                while cur_queue.len > 0 {
+                    let node_id = cur_queue.pop();
+                    let e = &adjacency[node_id];
+                    for neigh in e {
+                        if !removed[neigh] && adjacency[neigh].len == 4 {
+                            // Next round
+                            next_queue.push(neigh);
                         }
+                        let pos = position(adjacency[neigh], node_id);
+                        adjacency[neigh].remove_at(pos);
                     }
+                    e.clear();
+                    removed[node_id] = true;
                 }
+                cur_queue = copy(next_queue);
+                next_queue.clear();
             }
-            for e, node_id: u32 in adjacency {
-                if e.len > 0 { return str(node_id), Error.Ok }
-            }
-            return "", Error.Err { msg: "Part 1 failed to find solution" };
+            return str(cur_queue[0]), Error.Ok;
         },
+        // The coordinate embedding is unique up to rotoreflection and translation.
+        // A non-unique embedding can be found by calculating the distances to two
+        // non-diagonal corners.
+        // Then, we search for the rotoreflection and translation that lines up with
+        // the known locations of lights 1, 2 and 3.
         Two => {
             let corners: NodeId[>..] = [];
             for e, node_id: NodeId in adjacency {
                 if e.len == 2 { corners.push(node_id); }
             }
-            let dist_a = bfs(adjacency, corners[0]);
-            var dist_b = bfs(adjacency, corners[1]);
-            let dist_c = bfs(adjacency, corners[2]);
-            if dist_b[corners[0]] != side_len - 1 {
-                dist_b = dist_c;
-            }
-            assert(dist_b[corners[0]] == side_len - 1);
+            let a = corners[0];
+            let dist_a = bfs(adjacency, a);
+            // Pick a non-diagonal corner
+            let b = if dist_a[corners[1]] == side_len - 1 { corners[1] } else { corners[2] };
+            let dist_b = bfs(adjacency, b);
+            assert(dist_b[a] == side_len - 1);
             let fixed_ids = [1, 2, 3];
             let fixed_coos = [
                 Position { 47, 30 },
@@ -117,22 +118,20 @@ fn solve(input: Input) -> Solution, Error.. {
                 let id = fixed_ids[i];
                 let wrong_x = (dist_a[id] - dist_b[id] + side_len - 1) / 2;
                 let wrong_y = dist_a[id] - wrong_x;
-                wrong_coos.push(Position { wrong_x as i8, wrong_y as i8 });
+                wrong_coos.push(Position { wrong_x, wrong_y });
             }
             for swap_xy in [false, true] {
                 for flip_x in [false, true] {
                     for flip_y in [false, true] {
-                        let translation: Position = default<Position>();
+                        var translation: Position = default<Position>();
                         var all_match = true;
                         for i in wrong_coos.len {
-                            let transf_coo = wrong_coos[i];
+                            var transf_coo = wrong_coos[i];
                             transform(transf_coo, swap_xy, flip_x, flip_y);
                             if i == 0 {
-                                translation.x = fixed_coos[i].x - transf_coo.x;
-                                translation.y = fixed_coos[i].y - transf_coo.y;
+                                translation = fixed_coos[i] - transf_coo;
                             } else {
-                                transf_coo.x += translation.x;
-                                transf_coo.y += translation.y;
+                                transf_coo += translation;
                                 if transf_coo != fixed_coos[i] {
                                     all_match = false;
                                     break;
@@ -142,10 +141,9 @@ fn solve(input: Input) -> Solution, Error.. {
                         if all_match {
                             let wrong_x = (dist_a[2026] - dist_b[2026] + side_len - 1) / 2;
                             let wrong_y = dist_a[2026] - wrong_x;
-                            let pos2026 = Position { wrong_x as i8, wrong_y as i8 };
+                            var pos2026 = Position { wrong_x, wrong_y };
                             transform(pos2026, swap_xy, flip_x, flip_y);
-                            pos2026.x += translation.x;
-                            pos2026.y += translation.y;
+                            pos2026 += translation;
                             return str(pos2026.x, ",", pos2026.y), Error.Ok;
                         }
                     }
