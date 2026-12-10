@@ -8,10 +8,8 @@
 // Or as a benchmark:
 //  ./build_bench.sh && ./bench 08 both
 //
-import dictionary;
 import math;
 import os;
-import std;
 
 namespace day08;
 
@@ -27,7 +25,6 @@ fn solve(input: Input) -> Solution, Error.. {
     // For derivation, see day08.typ
     // One-based index arithmetic throughout.
     // Conversion two zero-based only at the very end.
-    // let pass_start = start + 100000000000000 + 1;
     let pass_start = match input.part {
         One => start,
         Two => start + 100000000000000,
