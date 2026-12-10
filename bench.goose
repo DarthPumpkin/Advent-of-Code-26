@@ -7,6 +7,7 @@ import day03;
 import day04;
 import day05;
 import day06;
+import day08;
 
 namespace bench;
 
@@ -157,7 +158,23 @@ fn solve_part(day: u8, part: Part, text: u8[:]) -> u32, u8[] {
             };
             return parse_uint(sol) as u32, err
         },
-        7..13 => {
+        8 => {
+            let sol, err = day08::solve(day08::Input {
+                part: match part {
+                    One => day08::Part.One,
+                    Two => day08::Part.Two,
+                },
+                text: text,
+            });
+            let err = match err {
+                Ok => "",
+                Err &err => err.msg,
+            };
+            var sink: u32 = 1;
+            for c in sol { sink += c; }
+            return sink, err
+        },
+        7, 9, 10..13 => {
             return 0, "Not implemented yet"
         },
         _ => {
