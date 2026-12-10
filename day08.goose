@@ -21,8 +21,8 @@ fn solve(input: Input) -> Solution, Error.. {
     let text = input.text;
     let words = words(text);
     let seed = words[1];
-    let start = parse_uint(words[4]);
-    let len = parse_uint(words[7]);
+    let start = parse_int(words[4]);
+    let len = parse_int(words[7]);
 
     // For derivation, see day08.typ
     // One-based index arithmetic throughout.
@@ -32,11 +32,9 @@ fn solve(input: Input) -> Solution, Error.. {
         One => start,
         Two => start + 100000000000000,
     };
-    let extension_starts: i64[>..] = [seed.len];
-    let max_k:            i64      = (pass_start + len - 1) as i64;
-    let solution:         u8[>..]  = [];
+    let solution: u8[>..] = [];
     for k in pass_start..pass_start + len {
-        var k = k as i64;
+        var k = k;
         while k > seed.len {
             let base = 8 * (k - seed.len) + 1;
             // f64 cannot represent integers greater than 2^53 exactly
